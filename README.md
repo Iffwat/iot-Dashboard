@@ -6,8 +6,8 @@ You need a **micro:bit V2** and the class dashboard open in Chrome or Edge.
 ## Add it to MakeCode
 
 1. Open [makecode.microbit.org](https://makecode.microbit.org) and make a new project.
-2. Click **Extensions** and paste `github.com/Iffwat/iot-Dashboard`.
-3. Click **iot-dashboard**. The blocks appear under **IoT Dashboard**.
+2. Click **Extensions** and paste `https://github.com/Iffwat/iot-Dashboard`.
+3. Click **iot-dashboard**. If MakeCode asks to remove Radio, agree. The blocks appear under **IoT Dashboard**.
 
 ## Start the dashboard
 
@@ -56,4 +56,3 @@ input.onGesture(Gesture.Shake, function () {
 
 * for PXT/microbit
 
-<script src="https://makecode.com/gh-pages-embed.js"></script><script>makeCodeRender("{{ site.makecode.home_url }}", "{{ site.github.owner_name }}/{{ site.github.repository_name }}");</script>
