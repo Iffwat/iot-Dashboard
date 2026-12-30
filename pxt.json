@@ -1,0 +1,33 @@
+{
+    "name": "iot-dashboard",
+    "version": "1.0.0",
+    "description": "Send your micro:bit's sensors, and your own numbers, to the IoT Dashboard over Bluetooth.",
+    "dependencies": {
+        "core": "*",
+        "bluetooth": "*",
+        "microphone": "*"
+    },
+    "files": [
+        "README.md",
+        "main.ts"
+    ],
+    "testFiles": [
+        "test.ts"
+    ],
+    "public": true,
+    "supportedTargets": [
+        "microbit"
+    ],
+    "yotta": {
+        "configIsJustDefaults": true,
+        "config": {
+            "microbit-dal": {
+                "bluetooth": {
+                    "open": 1,
+                    "whitelist": 0,
+                    "security_level": null
+                }
+            }
+        }
+    }
+}
