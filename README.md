@@ -63,6 +63,20 @@ top edge points to. Keep it away from magnets, motors, speakers and laptops, bec
 
 This block does not use one of your 4 names.
 
+## Show a line sensor with five outputs
+
+For the sensor under a line-following robot. Choose the pins in the order of OUT1 to OUT5.
+
+```blocks
+iotDashboard.start()
+iotDashboard.showLineSensors(DigitalPin.P0, DigitalPin.P8, DigitalPin.P12, DigitalPin.P13, DigitalPin.P14)
+```
+
+Put it in **on start**. One card shows all five, and it uses none of your 4 names. Some sensors give 1 on
+the black line and others give 0: click **Set up** on the card to swap them. If left and right are the
+wrong way round, choose the pins in the other order. Pins 3, 4, 6, 7, 9 and 10 belong to the screen, and
+5 and 11 to the buttons, so do not use those.
+
 ## Show your own number
 
 Use the block with a name when your sensor is not in the list, or when you have two of the same

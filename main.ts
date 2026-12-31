@@ -44,6 +44,7 @@ namespace iotDashboard {
     const KEEP = 120            // lines to keep while waiting: 120 x 0.5 s = 60 seconds
     const OWN_LETTERS = "WXYZ"  // one letter for each of the student's own values
     const COMPASS_NAME = "V=Compass"      // has a letter of its own, so it uses none of the four
+    const LINE_NAME = "U=Line sensors"   // five sensors in one number, and a letter of its own too
     const LONGEST_NAME = 16
     const LARGEST = 100000
     const AIR_REST = 2500       // milliseconds a DHT sensor needs between two measurements
@@ -67,6 +68,10 @@ namespace iotDashboard {
     let compassStarted = false
     let calibrating = false
     let nameShown = false
+    let linePins: DigitalPin[] = []
+    let lineNow = -1            // what the five line sensors see: OUT1 is 16, OUT5 is 1
+    let lineSent = -1
+    let caughtUp = false        // true once this connection has sent a whole reading
 
     /**
      * Connect this micro:bit to the dashboard. It sends temperature, light, sound,
@@ -90,6 +95,7 @@ namespace iotDashboard {
         bluetooth.onBluetoothConnected(function () {
             connected = true
             ready = false
+            caughtUp = false
             session += 1
             flash(IconNames.Yes)
         })
@@ -199,6 +205,38 @@ namespace iotDashboard {
         }
     }
 
+    /**
+     * Show a line sensor with five outputs on the dashboard. The lights change as soon as
+     * a sensor sees the line. Choose the pins in the order of OUT1 to OUT5.
+     * @param out1 the pin of OUT1
+     * @param out2 the pin of OUT2
+     * @param out3 the pin of OUT3
+     * @param out4 the pin of OUT4
+     * @param out5 the pin of OUT5
+     */
+    //% blockId=iotdashboard_show_line_sensors
+    //% block="show line sensors at $out1 $out2 $out3 $out4 $out5 on dashboard"
+    //% out1.defl=DigitalPin.P0 out2.defl=DigitalPin.P8 out3.defl=DigitalPin.P12
+    //% out4.defl=DigitalPin.P13 out5.defl=DigitalPin.P14
+    //% weight=91
+    export function showLineSensors(out1: DigitalPin, out2: DigitalPin, out3: DigitalPin, out4: DigitalPin, out5: DigitalPin): void {
+        const first = linePins.length == 0
+        linePins = [out1, out2, out3, out4, out5]
+        if (!first) return
+        start()
+        if (ready) waiting.push(LINE_NAME)
+        control.inBackground(watchLine)
+    }
+
+    function watchLine(): void {
+        while (true) {
+            let seen = 0
+            for (let i = 0; i < linePins.length; i++) seen = seen * 2 + pins.digitalReadPin(linePins[i])
+            lineNow = seen
+            basic.pause(25)
+        }
+    }
+
     // The sensor is slow, so it is read in the background and never holds up the program.
     // A bad measurement is left out, and the next one follows soon.
     function watchAir(): void {
@@ -286,6 +324,7 @@ namespace iotDashboard {
         for (let i = 0; i < ownNames.length; i++) {
             line += "," + OWN_LETTERS.charAt(i) + ownValues[i]
         }
+        if (lineNow >= 0) line += ",U" + lineNow
         if (heading >= 0) line += ",V" + heading
         waiting.push(line)
         if (waiting.length > KEEP) waiting.shift()
@@ -298,6 +337,7 @@ namespace iotDashboard {
             waiting.unshift(nameLine(i))
         }
         if (compassStarted) waiting.unshift(COMPASS_NAME)
+        if (linePins.length > 0) waiting.unshift(LINE_NAME)
         if (word == "new") waiting.unshift(VERSION)
         ready = true
     }
@@ -309,7 +349,14 @@ namespace iotDashboard {
                 const current = session
                 const line = waiting[0]
                 bluetooth.uartWriteLine(line)
-                if (connected && session == current && waiting[0] == line) waiting.shift()
+                if (connected && session == current && waiting[0] == line) {
+                    waiting.shift()
+                    if (line.charAt(0) >= "0" && line.charAt(0) <= "9") caughtUp = true
+                }
+            } else if (connected && ready && caughtUp && lineNow != lineSent) {
+                // A robot moves fast, so a change goes at once, between two readings.
+                lineSent = lineNow
+                bluetooth.uartWriteLine("U" + lineSent)
             }
             basic.pause(20)
         }
