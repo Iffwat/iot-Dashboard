@@ -215,7 +215,7 @@ namespace iotDashboard {
      * @param out5 the pin of OUT5
      */
     //% blockId=iotdashboard_show_line_sensors
-    //% block="show line sensors at $out1 $out2 $out3 $out4 $out5 on dashboard"
+    //% block="show line sensors on dashboard|OUT1 at $out1|OUT2 at $out2|OUT3 at $out3|OUT4 at $out4|OUT5 at $out5"
     //% out1.defl=DigitalPin.P0 out2.defl=DigitalPin.P8 out3.defl=DigitalPin.P12
     //% out4.defl=DigitalPin.P13 out5.defl=DigitalPin.P14
     //% weight=91
