@@ -43,6 +43,7 @@ namespace iotDashboard {
     const STEP = 500            // milliseconds between readings
     const KEEP = 120            // lines to keep while waiting: 120 x 0.5 s = 60 seconds
     const OWN_LETTERS = "WXYZ"  // one letter for each of the student's own values
+    const COMPASS_NAME = "V=Compass"      // has a letter of its own, so it uses none of the four
     const LONGEST_NAME = 16
     const LARGEST = 100000
     const AIR_REST = 2500       // milliseconds a DHT sensor needs between two measurements
@@ -62,6 +63,10 @@ namespace iotDashboard {
     let airSensor = DashboardAirSensor.DHT11
     let airPin = DigitalPin.P0
     let airStarted = false
+    let heading = -1            // the compass, in degrees; -1 until it is calibrated
+    let compassStarted = false
+    let calibrating = false
+    let nameShown = false
 
     /**
      * Connect this micro:bit to the dashboard. It sends temperature, light, sound,
@@ -104,6 +109,7 @@ namespace iotDashboard {
         control.inBackground(watchTouches)
         control.inBackground(function () {
             basic.showString(control.deviceName())
+            nameShown = true
         })
     }
 
@@ -162,6 +168,35 @@ namespace iotDashboard {
         airStarted = true
         start()
         control.inBackground(watchAir)
+    }
+
+    /**
+     * Show the direction the top of the micro:bit points to, on a compass on the dashboard.
+     * The first time, tilt the micro:bit until all its lights are on. This calibrates the compass.
+     */
+    //% blockId=iotdashboard_show_compass
+    //% block="show compass on dashboard"
+    //% weight=92
+    export function showCompass(): void {
+        if (compassStarted) return
+        compassStarted = true
+        start()
+        if (ready) waiting.push(COMPASS_NAME)
+        control.inBackground(watchCompass)
+    }
+
+    // The first look at the compass starts the calibration, which needs the whole screen.
+    // The other sensors keep working while the student tilts the board.
+    function watchCompass(): void {
+        while (!nameShown) basic.pause(100)
+        calibrating = true
+        input.compassHeading()
+        calibrating = false
+        while (true) {
+            const now = input.compassHeading()
+            if (now >= 0 && now < 360) heading = now
+            basic.pause(200)
+        }
     }
 
     // The sensor is slow, so it is read in the background and never holds up the program.
@@ -251,6 +286,7 @@ namespace iotDashboard {
         for (let i = 0; i < ownNames.length; i++) {
             line += "," + OWN_LETTERS.charAt(i) + ownValues[i]
         }
+        if (heading >= 0) line += ",V" + heading
         waiting.push(line)
         if (waiting.length > KEEP) waiting.shift()
     }
@@ -261,6 +297,7 @@ namespace iotDashboard {
         for (let i = ownNames.length - 1; i >= 0; i--) {
             waiting.unshift(nameLine(i))
         }
+        if (compassStarted) waiting.unshift(COMPASS_NAME)
         if (word == "new") waiting.unshift(VERSION)
         ready = true
     }
@@ -284,13 +321,14 @@ namespace iotDashboard {
         while (true) {
             if (input.buttonIsPressed(Button.A)) pressed = pressed | 1
             if (input.buttonIsPressed(Button.B)) pressed = pressed | 2
-            if (!connected && input.logoIsPressed()) basic.showString(control.deviceName())
+            if (!connected && !calibrating && input.logoIsPressed()) basic.showString(control.deviceName())
             basic.pause(50)
         }
     }
 
     // Shown for a moment only, so the screen stays free for the student's own program.
     function flash(icon: IconNames): void {
+        if (calibrating) return
         basic.showIcon(icon)
         basic.pause(400)
         basic.clearScreen()

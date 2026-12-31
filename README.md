@@ -48,6 +48,21 @@ iotDashboard.showAirSensor(DashboardAirSensor.DHT11, DigitalPin.P2)
 Put it in **on start**. It measures every 2 to 3 seconds. A bad measurement is left out, and a loose
 wire cannot stop your program. The block uses 2 of your 4 names, and one program can read one DHT sensor.
 
+## Show the compass
+
+The compass is inside the micro:bit, so you need no other parts.
+
+```blocks
+iotDashboard.start()
+iotDashboard.showCompass()
+```
+
+Put it in **on start**. The first time, the micro:bit asks you to **tilt to fill the screen**: tilt it
+in every direction until all 25 lights are on. After that, hold it flat. The dashboard shows where the
+top edge points to. Keep it away from magnets, motors, speakers and laptops, because they turn the needle.
+
+This block does not use one of your 4 names.
+
 ## Show your own number
 
 Use the block with a name when your sensor is not in the list, or when you have two of the same
