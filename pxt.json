@@ -1,7 +1,7 @@
 {
     "name": "iot-dashboard",
-    "version": "1.4.1",
-    "description": "Send your micro:bit's sensors, and your own numbers, to the IoT Dashboard over Bluetooth.",
+    "version": "1.5.0",
+    "description": "Send your micro:bit's sensors, servos and your own numbers to the IoT Dashboard over Bluetooth.",
     "dependencies": {
         "core": "*",
         "bluetooth": "*",

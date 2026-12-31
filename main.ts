@@ -45,6 +45,8 @@ namespace iotDashboard {
     const OWN_LETTERS = "WXYZ"  // one letter for each of the student's own values
     const COMPASS_NAME = "V=Compass"      // has a letter of its own, so it uses none of the four
     const LINE_NAME = "U=Line sensors"   // five sensors in one number, and a letter of its own too
+    const SERVO_LETTERS = "MNOQ"         // one letter for each servo; a micro:bit can move four at a time
+    const SERVO_REST = 100               // milliseconds between two changes of a servo sent at once
     const LONGEST_NAME = 16
     const LARGEST = 100000
     const AIR_REST = 2500       // milliseconds a DHT sensor needs between two measurements
@@ -71,6 +73,11 @@ namespace iotDashboard {
     let linePins: DigitalPin[] = []
     let lineNow = -1            // what the five line sensors see: OUT1 is 16, OUT5 is 1
     let lineSent = -1
+    let servoPins: AnalogPin[] = []
+    let servoNames: string[] = []
+    let servoNow: number[] = []     // an angle, or a speed for a servo that spins
+    let servoSent: number[] = []
+    let servoSentAt = 0
     let caughtUp = false        // true once this connection has sent a whole reading
 
     /**
@@ -237,6 +244,64 @@ namespace iotDashboard {
         }
     }
 
+    /**
+     * Turn a servo to an angle, and show it on the dashboard. The servo on the card turns too.
+     * @param pin the pin of the servo's signal wire
+     * @param angle where to turn to, from 0 to 180 degrees, eg: 90
+     */
+    //% blockId=iotdashboard_turn_servo
+    //% block="turn servo at $pin to $angle ° and show on dashboard"
+    //% pin.defl=AnalogPin.P1
+    //% angle.shadow="protractorPicker" angle.defl=90
+    //% parts="microservo" trackArgs=0
+    //% weight=89
+    export function turnServo(pin: AnalogPin, angle: number): void {
+        if (isNaN(angle)) return
+        const goal = Math.round(Math.constrain(angle, 0, 180))
+        moveServo(pin, "Servo", goal, goal)
+    }
+
+    /**
+     * Spin a 360 degree servo, and show it on the dashboard. The wheel on the card spins too.
+     * @param pin the pin of the servo's signal wire
+     * @param speed how fast, from -100 to 100. At 0 it stops, and below 0 it spins the other way, eg: 50
+     */
+    //% blockId=iotdashboard_spin_servo
+    //% block="spin servo at $pin with speed $speed \\% and show on dashboard"
+    //% pin.defl=AnalogPin.P1
+    //% speed.shadow="speedPicker" speed.defl=50
+    //% parts="microservo" trackArgs=0
+    //% weight=88
+    export function spinServo(pin: AnalogPin, speed: number): void {
+        if (isNaN(speed)) return
+        const part = Math.round(Math.constrain(speed, -100, 100))
+        moveServo(pin, "Spin servo", part, Math.round(90 + part * 0.9))     // 90 means stop
+    }
+
+    // The servo always moves. Only the first four pins also get a card.
+    function moveServo(pin: AnalogPin, kind: string, value: number, position: number): void {
+        pins.servoWritePin(pin, position)
+        start()
+        const label = kind + " P" + (pin - AnalogPin.P0)
+        let place = servoPins.indexOf(pin)
+        if (place < 0) {
+            if (servoPins.length >= SERVO_LETTERS.length) return
+            place = servoPins.length
+            servoNow.push(value)
+            servoSent.push(value)
+            servoNames.push("")
+            servoPins.push(pin)
+        }
+        servoNow[place] = value
+        if (servoNames[place] == label) return
+        servoNames[place] = label
+        if (ready) waiting.push(servoLine(place))
+    }
+
+    function servoLine(place: number): string {
+        return SERVO_LETTERS.charAt(place) + "=" + servoNames[place]
+    }
+
     // The sensor is slow, so it is read in the background and never holds up the program.
     // A bad measurement is left out, and the next one follows soon.
     function watchAir(): void {
@@ -326,6 +391,9 @@ namespace iotDashboard {
         }
         if (lineNow >= 0) line += ",U" + lineNow
         if (heading >= 0) line += ",V" + heading
+        for (let i = 0; i < servoPins.length; i++) {
+            line += "," + SERVO_LETTERS.charAt(i) + servoNow[i]
+        }
         waiting.push(line)
         if (waiting.length > KEEP) waiting.shift()
     }
@@ -338,6 +406,9 @@ namespace iotDashboard {
         }
         if (compassStarted) waiting.unshift(COMPASS_NAME)
         if (linePins.length > 0) waiting.unshift(LINE_NAME)
+        for (let i = servoPins.length - 1; i >= 0; i--) {
+            waiting.unshift(servoLine(i))
+        }
         if (word == "new") waiting.unshift(VERSION)
         ready = true
     }
@@ -353,13 +424,29 @@ namespace iotDashboard {
                     waiting.shift()
                     if (line.charAt(0) >= "0" && line.charAt(0) <= "9") caughtUp = true
                 }
-            } else if (connected && ready && caughtUp && lineNow != lineSent) {
-                // A robot moves fast, so a change goes at once, between two readings.
-                lineSent = lineNow
-                bluetooth.uartWriteLine("U" + lineSent)
+            } else if (connected && ready && caughtUp) {
+                const change = nextChange()
+                if (change.length > 0) bluetooth.uartWriteLine(change)
             }
             basic.pause(20)
         }
+    }
+
+    // A robot moves fast, so a change goes at once, between two readings. A servo that sweeps
+    // changes all the time, so its changes wait a moment and leave room for the readings.
+    function nextChange(): string {
+        if (lineNow != lineSent) {
+            lineSent = lineNow
+            return "U" + lineSent
+        }
+        if (control.millis() - servoSentAt < SERVO_REST) return ""
+        for (let i = 0; i < servoPins.length; i++) {
+            if (servoNow[i] == servoSent[i]) continue
+            servoSent[i] = servoNow[i]
+            servoSentAt = control.millis()
+            return SERVO_LETTERS.charAt(i) + servoSent[i]
+        }
+        return ""
     }
 
     // MakeCode keeps one handler for each button event, so using those events here would
