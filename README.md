@@ -35,6 +35,19 @@ basic.forever(function () {
 The list has soil moisture, water level, air temperature, air humidity, distance, infrared, motion,
 gas and smoke, rain, light sensor, heart rate and counter.
 
+## Show a DHT11 or DHT22
+
+These sensors measure the temperature and the humidity of the air. One block shows both.
+You do not need another extension for them.
+
+```blocks
+iotDashboard.start()
+iotDashboard.showAirSensor(DashboardAirSensor.DHT11, DigitalPin.P2)
+```
+
+Put it in **on start**. It measures every 2 to 3 seconds. A bad measurement is left out, and a loose
+wire cannot stop your program. The block uses 2 of your 4 names, and one program can read one DHT sensor.
+
 ## Show your own number
 
 Use the block with a name when your sensor is not in the list, or when you have two of the same

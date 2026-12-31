@@ -26,6 +26,14 @@ enum DashboardSensor {
     Counter
 }
 
+// Sensors that measure both the temperature and the humidity of the air.
+enum DashboardAirSensor {
+    //% block="DHT11"
+    DHT11,
+    //% block="DHT22"
+    DHT22
+}
+
 /**
  * Send your micro:bit's sensors to the IoT Dashboard.
  */
@@ -37,6 +45,9 @@ namespace iotDashboard {
     const OWN_LETTERS = "WXYZ"  // one letter for each of the student's own values
     const LONGEST_NAME = 16
     const LARGEST = 100000
+    const AIR_REST = 2500       // milliseconds a DHT sensor needs between two measurements
+    const AIR_PULSES = 42       // one when we let go, one to say hello, and 40 bits
+    const AIR_LOOKS = 2000      // looks at the pin before giving up, a few milliseconds
 
     let started = false
     let connected = false
@@ -48,6 +59,9 @@ namespace iotDashboard {
     let waiting: string[] = []
     let ownNames: string[] = []
     let ownValues: number[] = []
+    let airSensor = DashboardAirSensor.DHT11
+    let airPin = DigitalPin.P0
+    let airStarted = false
 
     /**
      * Connect this micro:bit to the dashboard. It sends temperature, light, sound,
@@ -130,6 +144,93 @@ namespace iotDashboard {
             if (ready) waiting.push(nameLine(place))
         }
         ownValues[place] = Math.round(Math.constrain(value, -LARGEST, LARGEST) * 100) / 100
+    }
+
+    /**
+     * Show the air temperature and the humidity from a DHT11 or DHT22 on the dashboard.
+     * One block shows both, and keeps them up to date. It uses 2 of the 4 names.
+     * @param sensor the kind of sensor
+     * @param pin the pin of the sensor's data wire
+     */
+    //% blockId=iotdashboard_show_air_sensor
+    //% block="show $sensor at pin $pin on dashboard"
+    //% weight=93
+    export function showAirSensor(sensor: DashboardAirSensor, pin: DigitalPin): void {
+        airSensor = sensor
+        airPin = pin
+        if (airStarted) return
+        airStarted = true
+        start()
+        control.inBackground(watchAir)
+    }
+
+    // The sensor is slow, so it is read in the background and never holds up the program.
+    // A bad measurement is left out, and the next one follows soon.
+    function watchAir(): void {
+        while (true) {
+            const bytes = airBytes(airPulses(airPin))
+            if (bytes) showAir(airSensor, bytes)
+            basic.pause(AIR_REST)
+        }
+    }
+
+    // Ask the sensor to measure, then time how long each of its signals stays high.
+    // Every wait has a limit, so a loose wire or a missed signal cannot stop the micro:bit.
+    function airPulses(pin: DigitalPin): number[] {
+        const lengths: number[] = []
+        for (let i = 0; i < AIR_PULSES; i++) lengths.push(0)    // make room before the race starts
+        let found = 0
+
+        pins.setPull(pin, PinPullMode.PullUp)
+        pins.digitalWritePin(pin, 0)
+        basic.pause(20)
+        pins.digitalReadPin(pin)            // let go of the wire
+        while (found < AIR_PULSES) {
+            if (!pastLevel(pin, 0)) break
+            const rise = control.micros()
+            if (!pastLevel(pin, 1)) break
+            lengths[found] = control.micros() - rise
+            found += 1
+        }
+        return lengths.slice(0, found)
+    }
+
+    function pastLevel(pin: DigitalPin, level: number): boolean {
+        for (let i = 0; i < AIR_LOOKS; i++) {
+            if (pins.digitalReadPin(pin) != level) return true
+        }
+        return false
+    }
+
+    // The last 40 signals are the bits: about 27 microseconds for 0 and 70 for 1.
+    // The fifth byte is the sum of the others. If it is wrong, so is the measurement.
+    function airBytes(lengths: number[]): number[] {
+        const first = lengths.length - 40
+        if (first < 0) return null
+        const bytes = [0, 0, 0, 0, 0]
+        for (let i = 0; i < 40; i++) {
+            const byte = Math.idiv(i, 8)
+            bytes[byte] = bytes[byte] * 2 + (lengths[first + i] > 48 ? 1 : 0)
+        }
+        const sum = bytes[0] + bytes[1] + bytes[2] + bytes[3]
+        return sum > 0 && sum % 256 == bytes[4] ? bytes : null
+    }
+
+    function showAir(sensor: DashboardAirSensor, bytes: number[]): void {
+        let humidity = 0
+        let temperature = 0
+        if (sensor == DashboardAirSensor.DHT22) {
+            humidity = (bytes[0] * 256 + bytes[1]) / 10
+            temperature = ((bytes[2] % 128) * 256 + bytes[3]) / 10
+            if (bytes[2] >= 128) temperature = -temperature
+        } else {
+            humidity = bytes[0] + bytes[1] / 10
+            temperature = bytes[2] + (bytes[3] % 128) / 10
+            if (bytes[3] >= 128) temperature = -temperature
+        }
+        if (humidity > 100 || temperature < -40 || temperature > 80) return
+        showSensor(DashboardSensor.AirTemperature, temperature)
+        showSensor(DashboardSensor.AirHumidity, humidity)
     }
 
     // The count follows the clock, so a missing number means the board itself stopped.
