@@ -20,14 +20,31 @@ iotDashboard.start()
 The micro:bit scrolls its name. Click **Connect micro:bit** on the dashboard and choose that name.
 Touch the gold logo to see the name again.
 
-## Show your own number
+## Show a sensor from the list
 
-Give the number a name, and a card with that name appears on the dashboard.
+Choose your sensor, and its card appears on the dashboard with a picture that follows the value.
 
 ```blocks
 iotDashboard.start()
 basic.forever(function () {
-    iotDashboard.showValue("Soil", pins.analogReadPin(AnalogPin.P0))
+    iotDashboard.showSensor(DashboardSensor.SoilMoisture, pins.analogReadPin(AnalogPin.P0))
+    basic.pause(1000)
+})
+```
+
+The list has soil moisture, water level, air temperature, air humidity, distance, infrared, motion,
+gas and smoke, rain, light sensor, heart rate and counter.
+
+## Show your own number
+
+Use the block with a name when your sensor is not in the list, or when you have two of the same
+sensor, such as "Tank 1" and "Tank 2".
+
+```blocks
+iotDashboard.start()
+basic.forever(function () {
+    iotDashboard.showValue("Tank 1", pins.analogReadPin(AnalogPin.P0))
+    iotDashboard.showValue("Tank 2", pins.analogReadPin(AnalogPin.P1))
     basic.pause(1000)
 })
 ```
@@ -43,7 +60,7 @@ input.onGesture(Gesture.Shake, function () {
 })
 ```
 
-* You can use 4 names in one program. A name can be 16 letters long.
+* One program can show 4 sensors and names together. A name can be 16 letters long.
 * Numbers keep 2 decimal places.
 
 ## Good to know

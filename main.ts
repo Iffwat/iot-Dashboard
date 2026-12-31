@@ -1,3 +1,31 @@
+// The sensors that most classes use. The dashboard has a picture for each of them.
+enum DashboardSensor {
+    //% block="soil moisture"
+    SoilMoisture,
+    //% block="water level"
+    WaterLevel,
+    //% block="air temperature"
+    AirTemperature,
+    //% block="air humidity"
+    AirHumidity,
+    //% block="distance"
+    Distance,
+    //% block="infrared"
+    Infrared,
+    //% block="motion"
+    Motion,
+    //% block="gas and smoke"
+    GasAndSmoke,
+    //% block="rain"
+    Rain,
+    //% block="light sensor"
+    LightSensor,
+    //% block="heart rate"
+    HeartRate,
+    //% block="counter"
+    Counter
+}
+
 /**
  * Send your micro:bit's sensors to the IoT Dashboard.
  */
@@ -63,6 +91,19 @@ namespace iotDashboard {
         control.inBackground(function () {
             basic.showString(control.deviceName())
         })
+    }
+
+    /**
+     * Show a sensor from the list on the dashboard, with a picture that follows its value.
+     * For two of the same sensor, or one that is not in the list, use the block with a name.
+     * @param sensor the kind of sensor
+     * @param value the number from the sensor, eg: 0
+     */
+    //% blockId=iotdashboard_show_sensor
+    //% block="show $sensor value $value on dashboard"
+    //% weight=95
+    export function showSensor(sensor: DashboardSensor, value: number): void {
+        showValue(sensorName(sensor), value)
     }
 
     /**
@@ -152,6 +193,24 @@ namespace iotDashboard {
         basic.showIcon(icon)
         basic.pause(400)
         basic.clearScreen()
+    }
+
+    // The dashboard finds the picture from these names.
+    function sensorName(sensor: DashboardSensor): string {
+        switch (sensor) {
+            case DashboardSensor.SoilMoisture: return "Soil moisture"
+            case DashboardSensor.WaterLevel: return "Water level"
+            case DashboardSensor.AirTemperature: return "Air temperature"
+            case DashboardSensor.AirHumidity: return "Air humidity"
+            case DashboardSensor.Distance: return "Distance"
+            case DashboardSensor.Infrared: return "Infrared"
+            case DashboardSensor.Motion: return "Motion"
+            case DashboardSensor.GasAndSmoke: return "Gas and smoke"
+            case DashboardSensor.Rain: return "Rain"
+            case DashboardSensor.LightSensor: return "Light sensor"
+            case DashboardSensor.HeartRate: return "Heart rate"
+            default: return "Counter"
+        }
     }
 
     function nameLine(place: number): string {

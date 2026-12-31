@@ -6,6 +6,6 @@ input.onGesture(Gesture.Shake, function () {
     iotDashboard.showValue("Steps", steps)
 })
 basic.forever(function () {
-    iotDashboard.showValue("Soil", pins.analogReadPin(AnalogPin.P0))
+    iotDashboard.showSensor(DashboardSensor.SoilMoisture, pins.analogReadPin(AnalogPin.P0))
     basic.pause(1000)
 })
